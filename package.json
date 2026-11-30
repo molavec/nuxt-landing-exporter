@@ -1,0 +1,47 @@
+{
+  "name": "nuxt-landing-exporter",
+  "version": "1.0.0",
+  "description": "Export Nuxt static pages into isolated, CMS-agnostic HTML, CSS, and JS bundles (standard & minified) with AST CSS scoping and Alpine.js support.",
+  "type": "module",
+  "main": "./src/index.mjs",
+  "types": "./types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "import": "./src/index.mjs"
+    }
+  },
+  "bin": {
+    "nuxt-landing-export": "./bin/cli.mjs"
+  },
+  "files": [
+    "bin",
+    "src",
+    "types",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=18.18.0"
+  },
+  "keywords": [
+    "nuxt",
+    "landing-page",
+    "wordpress",
+    "tailwind",
+    "alpinejs",
+    "static-html",
+    "css-scoping",
+    "cms"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "esbuild": "^0.25.0",
+    "html-minifier-terser": "^7.2.0",
+    "node-html-parser": "^7.0.1",
+    "postcss": "^8.5.3",
+    "postcss-selector-parser": "^7.1.0"
+  }
+}
