@@ -1,6 +1,6 @@
 {
   "name": "nuxt-landing-exporter",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Export Nuxt static pages into isolated, CMS-agnostic HTML, CSS, and JS bundles (standard & minified) with AST CSS scoping and Alpine.js support.",
   "type": "module",
   "main": "./src/index.mjs",
