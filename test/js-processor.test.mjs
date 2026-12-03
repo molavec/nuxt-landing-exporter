@@ -74,3 +74,40 @@ test('returns empty custom JS marker when no scripts or features exist', async (
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('cmsSafe minified JS does not introduce && from if statements', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'nle-js-cms-'));
+  try {
+    const scriptsDir = join(dir, 'app', 'landing-scripts');
+    mkdirSync(scriptsDir, { recursive: true });
+    writeFileSync(
+      join(scriptsDir, 'global.js'),
+      `(function () {
+  function run(link) {
+    if (!link) return;
+    if (link.tagName === 'A') {
+      if (link.href) link.setAttribute('data-ok', '1');
+    }
+  }
+  document.querySelectorAll('a').forEach(run);
+})();
+`,
+      'utf-8'
+    );
+
+    const result = await processRouteJs({
+      rootDir: dir,
+      config: { ...DEFAULT_CONFIG, scripts: { ...DEFAULT_CONFIG.scripts, cmsSafe: true } },
+      route: 'index',
+      effectiveScopeId: 'lp-root',
+      usesAlpine: false,
+    });
+
+    assert.equal(result.hasCustomJs, true);
+    assert.doesNotMatch(result.minifiedJs, /&&/);
+    assert.doesNotMatch(result.minifiedJs, /\n/);
+    assert.match(result.minifiedJs, /data-ok/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

@@ -8,6 +8,20 @@ import {
 
 const SCRIPT_EXTENSIONS = ['.js', '.mjs', '.ts'];
 
+/**
+ * Sequences that WordPress (wptexturize / wpautop) rewrites inside inline
+ * <script> blocks, breaking the JS: `&&` becomes `&#038;&#038;`, `--` becomes
+ * an en dash, `...` an ellipsis.
+ */
+const CMS_UNSAFE_SEQUENCES = ['&&', '--', '...'];
+
+/**
+ * Return the CMS-unsafe sequences found in a JS string.
+ */
+export function findCmsUnsafeSequences(js) {
+  return CMS_UNSAFE_SEQUENCES.filter((seq) => js.includes(seq));
+}
+
 function findFirstExistingFile(basePathWithoutExt) {
   for (const ext of SCRIPT_EXTENSIONS) {
     const candidate = `${basePathWithoutExt}${ext}`;
@@ -112,11 +126,30 @@ export async function processRouteJs({
 
   const [readableResult, minifiedResult] = await Promise.all([
     esbuildBuild({ ...commonOptions, minify: false }),
-    esbuildBuild({ ...commonOptions, minify: true }),
+    // minifySyntax rewrites `if (a) b()` into `a&&b()`, which WordPress
+    // mangles. In cmsSafe mode only strip whitespace and shorten identifiers,
+    // so the output keeps the operators the author wrote.
+    esbuildBuild(
+      config.scripts.cmsSafe
+        ? { ...commonOptions, minifyWhitespace: true, minifyIdentifiers: true, minifySyntax: false }
+        : { ...commonOptions, minify: true }
+    ),
   ]);
 
   const js = readableResult.outputFiles[0].text;
   const minifiedJs = minifiedResult.outputFiles[0].text.trim();
+
+  if (config.scripts.cmsSafe) {
+    const unsafe = findCmsUnsafeSequences(minifiedJs);
+    if (unsafe.length > 0) {
+      console.warn(
+        `[nuxt-landing-exporter] Route "${route}": the JS contains ${unsafe
+          .map((seq) => `"${seq}"`)
+          .join(', ')}, which WordPress rewrites and breaks. ` +
+          'Avoid these sequences in your landing scripts (e.g. use nested ifs instead of &&).'
+      );
+    }
+  }
 
   return {
     hasCustomJs: true,
